@@ -85,7 +85,7 @@ resource storageAccount 'Microsoft.Storage/storageAccounts@2026-04-01' existing 
 }
 
 // Deploy App Service (Web App for Containers)
-module appServiceDeployment 'br/public:avm/res/web/site:0.24.0' = {
+module appServiceDeployment 'br/public:avm/res/web/site:0.24.1' = {
   name: '${deployment().name}-avm'
   params: {
     name: appServiceName
@@ -128,6 +128,8 @@ module appServiceDeployment 'br/public:avm/res/web/site:0.24.0' = {
         // override matching keys; everything else is left untouched.
         name: 'appsettings'
         retainCurrentAppSettings: true
+        // The secure AVM dictionary contains ordinary settings and Key Vault references, not secret values.
+#disable-next-line use-secure-value-for-secure-inputs
         properties: union({
           DOMAIN: domainName != '' ? domainName : 'https://${appServiceName}.azurewebsites.net'
           SIGNUPS_ALLOWED: string(signupsAllowed)

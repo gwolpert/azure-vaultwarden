@@ -1,6 +1,7 @@
 workflow: GitHubFlow/v1
-next-version: 0.1.0
-branches:
-  main:
-    regex: ^main$
-    increment: Patch
+calculation:
+  next-version: 0.1.0
+  branches:
+    main:
+      regex: ^main$
+      increment: Patch

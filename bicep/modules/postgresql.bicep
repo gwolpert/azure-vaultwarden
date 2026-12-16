@@ -54,7 +54,7 @@ resource keyVault 'Microsoft.KeyVault/vaults@2026-02-01' existing = {
 }
 
 // Deploy Azure Database for PostgreSQL Flexible Server using AVM
-module postgresqlDeployment 'br/public:avm/res/db-for-postgre-sql/flexible-server:0.16.0' = {
+module postgresqlDeployment 'br/public:avm/res/db-for-postgre-sql/flexible-server:0.16.2' = {
   name: '${deployment().name}-postgresql'
   params: {
     name: postgresqlServerName

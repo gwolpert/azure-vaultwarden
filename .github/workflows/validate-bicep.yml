@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'bicep/**'
+      - 'tests/**'
       - 'validate.sh'
       - '.github/workflows/validate-bicep.yml'
 
@@ -17,7 +18,7 @@ jobs:
     
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install Azure CLI
         run: |
@@ -27,3 +28,6 @@ jobs:
         run: |
           chmod +x validate.sh
           ./validate.sh
+
+      - name: Test validation failure handling
+        run: bash tests/validate-bicep.sh
