@@ -31,7 +31,10 @@ safe-outputs:
     title-prefix: "[dependency-security] "
     draft: true
     max: 1
-    protected-files: fallback-to-issue
+    protected-files:
+      policy: fallback-to-issue
+      exclude:
+        - /README.md
     allowed-files:
       - "bicep/**"
       - "scripts/**"
