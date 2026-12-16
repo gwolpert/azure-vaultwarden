@@ -39,7 +39,7 @@ var postgresqlNsgName = '${baseName}-psql-snet-nsg'
 //   for the database subnet is denied. Outbound traffic to the rest of the internet/Azure (Key Vault,
 //   MCR, Azure metadata, DNS, etc.) is intentionally left to the platform default rules so the
 //   container can pull images and the app can reach its dependencies.
-module appServiceNsg 'br/public:avm/res/network/network-security-group:0.5.3' = {
+module appServiceNsg 'br/public:avm/res/network/network-security-group:0.5.4' = {
   name: '${deployment().name}-app-snet-nsg'
   params: {
     name: appServiceNsgName
@@ -136,7 +136,7 @@ module appServiceNsg 'br/public:avm/res/network/network-security-group:0.5.3' = 
 
 // Network Security Group for the PostgreSQL subnet
 //   Inbound: only PostgreSQL (5432) from the App Service subnet
-module postgresqlNsg 'br/public:avm/res/network/network-security-group:0.5.3' = {
+module postgresqlNsg 'br/public:avm/res/network/network-security-group:0.5.4' = {
   name: '${deployment().name}-psql-snet-nsg'
   params: {
     name: postgresqlNsgName

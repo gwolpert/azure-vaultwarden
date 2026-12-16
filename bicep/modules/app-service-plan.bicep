@@ -32,7 +32,7 @@ param tags object = {}
 var appServicePlanName = '${baseName}-asp'
 
 // Deploy App Service Plan
-module appServicePlanDeployment 'br/public:avm/res/web/serverfarm:0.7.0' = {
+module appServicePlanDeployment 'br/public:avm/res/web/serverfarm:0.7.1' = {
   name: '${deployment().name}-app-service-plan'
   params: {
     name: appServicePlanName

@@ -100,18 +100,13 @@ check_bicep_template() {
             print_info "Validating Bicep template with Azure CLI..."
             
             # Capture both stdout and stderr
-            BICEP_OUTPUT=$(az bicep build --file bicep/main.bicep --stdout 2>&1)
+            BICEP_OUTPUT=$(az bicep build --file bicep/main.bicep --outfile /dev/null 2>&1)
             BICEP_EXIT_CODE=$?
             
-            # Check for warnings (excluding network errors which are expected without internet)
-            WARNINGS=$(echo "$BICEP_OUTPUT" | grep -i "warning" | grep -v "BCP192" | grep -v "Unable to restore" || true)
+            WARNINGS=$(echo "$BICEP_OUTPUT" | grep -i "warning" || true)
             
             if [ $BICEP_EXIT_CODE -eq 0 ]; then
                 print_pass "Bicep template validation passed"
-            elif echo "$BICEP_OUTPUT" | grep -q "BCP192"; then
-                # If only network errors (BCP192), consider it a pass for local validation
-                print_warn "Bicep template has network dependencies (expected without internet access)"
-                print_info "  Template syntax appears valid, but modules cannot be downloaded"
             else
                 print_fail "Bicep template validation failed"
                 echo "$BICEP_OUTPUT" | head -20

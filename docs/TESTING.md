@@ -150,7 +150,7 @@ az webapp config show \
 ```
 
 Verify:
-- [ ] linuxFxVersion: `DOCKER|vaultwarden/server:<pinned-tag>` (matches the `vaultwardenImageTag` parameter, default `1.37.2`)
+- [ ] linuxFxVersion: `DOCKER|vaultwarden/server:<pinned-tag>` (matches the `vaultwardenImageTag` parameter, default `1.37.5`)
 - [ ] alwaysOn: true
 - [ ] httpsOnly: true
 
