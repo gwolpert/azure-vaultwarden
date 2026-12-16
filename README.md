@@ -148,6 +148,20 @@ See [Architecture Overview](docs/ARCHITECTURE.md) for full details on backup and
 3. Run `az deployment group what-if` with the same template and parameters. Investigate unexpected changes, especially replacement or changes to storage, networking, and PostgreSQL, before deploying. Test the upgrade and restore procedure in a non-production environment first.
 4. Re-run the deployment and verify the app, client access, attachments, and Key Vault references. Database migrations may prevent a simple image rollback; use the tested backup and restore plan if needed.
 
+### Daily dependency security review
+
+The GitHub Agentic Workflow in `.github/workflows/dependency-security.md` runs
+daily at 09:00 UTC and can also be started manually. It uses the
+`dependency-security` Copilot agent to propose focused dependency updates as
+draft pull requests and report GitHub Actions updates for manual review. It
+checks open work first to avoid duplicating the existing Vaultwarden updater.
+
+The workflow requires GitHub Actions and a `COPILOT_GITHUB_TOKEN` Actions
+secret with access to Copilot for this personal repository. Repository policy
+must also permit Actions to create pull requests and issues. Agent-created
+pull requests do not necessarily trigger CI; run the checks before merging.
+The workflow does not deploy to Azure or verify existing deployments.
+
 ## Cleanup
 
 **Important:** Always backup your data before deleting resources.
