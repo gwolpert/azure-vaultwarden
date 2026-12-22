@@ -58,11 +58,6 @@ declared dependencies and relevant security advisories. Verify the image tag
 exists in the registry. Check all intervening release notes, including
 breaking changes.
 
-The existing daily Vaultwarden update workflow may already propose an image
-update. Do not duplicate an open pull request or issue for the same dependency
-and target version. If a matching PR exists, leave it untouched and continue
-checking unrelated dependencies.
-
 Make at most one focused, compatible update per run, prioritizing confirmed
 security fixes. Run the relevant Bicep build, regression tests, linters and
 secret checks before requesting a draft PR. Include upstream evidence, test
