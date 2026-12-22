@@ -92,7 +92,7 @@ unset PGPASSWORD
 
 ### Azure Files Snapshot and Restore Rehearsal
 
-The mounted file share contains attachments, Sends, the favicon cache, and the JWT signing keypair. Before an upgrade, stop the staging App Service to quiesce writes, record the UTC time, and create a share snapshot:
+The mounted file share contains attachments, Sends, the favicon cache, and the JWT signing keypair. From a VNet-connected host that can reach the storage private endpoint, stop the staging App Service to quiesce writes, record the UTC time, and create a share snapshot:
 
 ```bash
 RESOURCE_GROUP="vaultwarden-staging-rg"
@@ -110,7 +110,44 @@ SNAPSHOT=$(az storage share snapshot \
 printf 'Azure Files snapshot: %s\n' "$SNAPSHOT"
 ```
 
-From a machine with access to the storage account's private endpoint, use the Azure portal or mount the snapshot and copy its complete contents into a separate temporary restore directory or test share. Verify that representative attachments and both `rsa_key.pem` and `rsa_key.pub.pem` can be read from the restored copy. Do not overwrite the source share during a rehearsal.
+Rehearse a complete restore into a temporary share. The following Linux example uses a root-readable SMB credentials file created according to the [Azure Files Linux mount guidance](https://learn.microsoft.com/azure/storage/files/storage-how-to-use-files-linux); do not print or commit that file:
+
+```bash
+RESTORE_SHARE="${FILE_SHARE}-restore-test"
+CREDENTIAL_FILE="/etc/smbcredentials/${STORAGE_ACCOUNT}.cred"
+FILE_ENDPOINT=$(az storage account show \
+  --resource-group "$RESOURCE_GROUP" \
+  --name "$STORAGE_ACCOUNT" \
+  --query primaryEndpoints.file -o tsv)
+SMB_HOST=${FILE_ENDPOINT#https://}
+SMB_HOST=${SMB_HOST%/}
+SNAPSHOT_GMT=$(date -u -d "$SNAPSHOT" '+@GMT-%Y.%m.%d-%H.%M.%S')
+
+az storage share create \
+  --account-name "$STORAGE_ACCOUNT" \
+  --name "$RESTORE_SHARE"
+
+sudo mkdir -p /mnt/vaultwarden-snapshot /mnt/vaultwarden-restore-test
+sudo mount -t cifs "//$SMB_HOST/$FILE_SHARE" /mnt/vaultwarden-snapshot \
+  -o "credentials=$CREDENTIAL_FILE,snapshot=$SNAPSHOT_GMT,serverino,nosharesock"
+sudo mount -t cifs "//$SMB_HOST/$RESTORE_SHARE" /mnt/vaultwarden-restore-test \
+  -o "credentials=$CREDENTIAL_FILE,serverino,nosharesock"
+
+sudo cp -a /mnt/vaultwarden-snapshot/. /mnt/vaultwarden-restore-test/
+sudo diff -qr /mnt/vaultwarden-snapshot /mnt/vaultwarden-restore-test
+
+sudo umount /mnt/vaultwarden-snapshot /mnt/vaultwarden-restore-test
+```
+
+The `diff` must report no differences. Also verify that representative attachments and both `rsa_key.pem` and `rsa_key.pub.pem` can be read from the restored copy. Then delete the temporary share:
+
+```bash
+az storage share delete \
+  --account-name "$STORAGE_ACCOUNT" \
+  --name "$RESTORE_SHARE"
+```
+
+Do not overwrite the source share during a rehearsal.
 
 A share snapshot remains in the same storage account. If the rollback plan must also protect against storage-account deletion, copy the snapshot contents to a separately protected storage account or configure Azure Files vaulted backup before the upgrade.
 
