@@ -22,6 +22,7 @@ network:
     - pypi.org
     - files.pythonhosted.org
 tools:
+  bash: [echo, printf, ls, pwd, cat, head, tail, grep, wc, sort, uniq, date, yq]
   github:
     mode: gh-proxy
     toolsets: [default]
