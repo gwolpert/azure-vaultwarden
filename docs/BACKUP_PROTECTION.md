@@ -5,7 +5,7 @@ title: Backup and Recovery
 
 # Backup and Recovery
 
-This document explains the backup and recovery strategy for Vaultwarden data stored in Azure Database for PostgreSQL Flexible Server.
+This document explains the backup and recovery strategy for Vaultwarden data stored in Azure Database for PostgreSQL Flexible Server and Azure Files.
 
 ## Overview
 
@@ -89,6 +89,47 @@ psql "postgresql://${ADMIN_USER}@${FQDN}:5432/${DB_NAME}?sslmode=require" \
 
 unset PGPASSWORD
 ```
+
+### Azure Files Snapshot and Restore Rehearsal
+
+The mounted file share contains attachments, Sends, the favicon cache, and the JWT signing keypair. Before an upgrade, stop the staging App Service to quiesce writes, record the UTC time, and create a share snapshot:
+
+```bash
+RESOURCE_GROUP="vaultwarden-staging-rg"
+APP_NAME="vaultwarden-staging-app"
+STORAGE_ACCOUNT="<staging-storage-account>"
+FILE_SHARE="<staging-file-share>"
+
+az webapp stop --resource-group "$RESOURCE_GROUP" --name "$APP_NAME"
+
+SNAPSHOT=$(az storage share snapshot \
+  --account-name "$STORAGE_ACCOUNT" \
+  --name "$FILE_SHARE" \
+  --query snapshot -o tsv)
+
+printf 'Azure Files snapshot: %s\n' "$SNAPSHOT"
+```
+
+From a machine with access to the storage account's private endpoint, use the Azure portal or mount the snapshot and copy its complete contents into a separate temporary restore directory or test share. Verify that representative attachments and both `rsa_key.pem` and `rsa_key.pub.pem` can be read from the restored copy. Do not overwrite the source share during a rehearsal.
+
+A share snapshot remains in the same storage account. If the rollback plan must also protect against storage-account deletion, copy the snapshot contents to a separately protected storage account or configure Azure Files vaulted backup before the upgrade.
+
+Start the staging App Service only after the PostgreSQL and Azure Files recovery points have both been recorded:
+
+```bash
+az webapp start --resource-group "$RESOURCE_GROUP" --name "$APP_NAME"
+```
+
+Record the PostgreSQL restore point or dump, the Azure Files snapshot identifier, the restore-test result, and the interval between those recovery points and the upgrade. That interval plus any writes accepted after the upgrade is the expected data-loss window for a full rollback.
+
+### Migration-Sensitive Rollback
+
+Changing the image tag back does not reverse PostgreSQL migrations or account changes. If the upgraded data is incompatible with the previous image:
+
+1. Stop the App Service to prevent additional writes.
+2. Restore PostgreSQL and Azure Files from the matched pre-upgrade recovery points.
+3. Redeploy the retained pre-upgrade parameters with the previous image tag.
+4. Verify Key Vault references, the Azure Files mount, login and sync, attachments, and admin access before reopening the service.
 
 ## Verifying Backups
 

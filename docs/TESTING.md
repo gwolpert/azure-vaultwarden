@@ -24,10 +24,13 @@ az deployment group what-if \
   --name vaultwarden-deployment \
   --resource-group vaultwarden-dev-rg \
   --template-file bicep/main.bicep \
-  --parameters postgresqlAdminPassword="<your-secure-password>"
+  --parameters \
+    postgresqlAdminPassword="<your-secure-password>" \
+    vaultwardenImageTag="1.38.0" \
+    enforceSingleOrgWithResetPwPolicy=false
 ```
 
-Expected: Shows all resources that will be created without actually deploying
+For an upgrade, supply every parameter used by the existing deployment rather than relying on current template defaults. The expected change is the App Service container configuration. Stop and investigate any replacement or unexpected change to PostgreSQL, the storage account or file share, networking, or Key Vault.
 
 ### 2. Parameters Validation
 
@@ -150,7 +153,7 @@ az webapp config show \
 ```
 
 Verify:
-- [ ] linuxFxVersion: `DOCKER|vaultwarden/server:<pinned-tag>` (matches the `vaultwardenImageTag` parameter, default `1.37.5`)
+- [ ] linuxFxVersion: `DOCKER|vaultwarden/server:<pinned-tag>` (matches the `vaultwardenImageTag` parameter, default `1.38.0`)
 - [ ] alwaysOn: true
 - [ ] httpsOnly: true
 
@@ -159,12 +162,31 @@ Verify:
 az webapp config appsettings list \
   --name vaultwarden-dev-app \
   --resource-group vaultwarden-dev-rg \
-  --query "[?name=='DATABASE_URL' || name=='IP_HEADER'].{name:name, slotSetting:slotSetting}"
+  --query "[?name=='DATABASE_URL' || name=='IP_HEADER' || name=='ENFORCE_SINGLE_ORG_WITH_RESET_PW_POLICY'].{name:name, value:value, slotSetting:slotSetting}"
 ```
 
 Expected:
 - DATABASE_URL: Set (pointing to PostgreSQL Flexible Server)
 - IP_HEADER: Set
+- ENFORCE_SINGLE_ORG_WITH_RESET_PW_POLICY: Set to the selected policy value
+
+### Vaultwarden 1.38.0 Upgrade Rehearsal
+
+Vaultwarden 1.38.0 includes PostgreSQL migrations. It is required for clients 2026.12.0 and later; accounts created on 1.38.0 or upgraded to V2 encryption cannot use clients older than 2026.10.1.
+
+Complete this gate on an isolated copy before approving production:
+
+- [ ] Retain the 1.37.5 image tag, all non-secret deployment parameters, and the existing secure-parameter delivery method. Do not write secret parameter values to a report.
+- [ ] Create matched pre-upgrade PostgreSQL and Azure Files recovery points and successfully rehearse restoring both by following [Backup and Recovery]({% link BACKUP_PROTECTION.md %}).
+- [ ] Record the restore result and expected data-loss window.
+- [ ] Run `az deployment group what-if` with the existing parameters, `vaultwardenImageTag="1.38.0"`, and the chosen `enforceSingleOrgWithResetPwPolicy` value. Resolve unexpected infrastructure changes before deployment.
+- [ ] Confirm the default `enforceSingleOrgWithResetPwPolicy=false` preserves the pre-1.38.0 recovery behavior, or explicitly choose `true` and test the new single-organization restriction.
+- [ ] Deploy to staging and verify that the migration completes without errors in the App Service logs.
+- [ ] Verify login and sync with supported clients, including a 2026.12.0-or-later client and no client older than 2026.10.1 for a V2 account.
+- [ ] Verify attachment upload/download and confirm that the Azure Files mount contains the attachment and persisted RSA signing keys.
+- [ ] Verify admin access when enabled and exercise organization account recovery where used.
+- [ ] Confirm the `DATABASE_URL` and optional `ADMIN_TOKEN` Key Vault references resolve successfully.
+- [ ] Rehearse the full rollback: stop the app, restore both pre-upgrade data stores, redeploy 1.37.5 with the retained parameters, and repeat the critical checks. An image-only rollback is insufficient if migrated data is incompatible.
 
 #### Check VNet Integration
 ```bash

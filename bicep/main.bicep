@@ -21,7 +21,10 @@ param adminToken string = ''
 param signupsAllowed bool = false
 
 @description('Vaultwarden container image tag. Pinned to a specific version by default; bump only after reviewing the upstream release notes at https://github.com/dani-garcia/vaultwarden/releases.')
-param vaultwardenImageTag string = '1.37.5'
+param vaultwardenImageTag string = '1.38.0'
+
+@description('Require an account-recovery-enabled organization to be the user\'s only organization. Defaults to false to preserve the behavior from before Vaultwarden 1.38.0.')
+param enforceSingleOrgWithResetPwPolicy bool = false
 
 @description('App Service Plan SKU (default: B1 for cost-effectiveness with VNet support. Options: B1, B2, B3, S1, S2, S3, P1v3, P2v3, P3v3)')
 @allowed([
@@ -209,6 +212,7 @@ module appService 'modules/app-service.bicep' = {
     domainName: domainName
     signupsAllowed: signupsAllowed
     vaultwardenImageTag: vaultwardenImageTag
+    enforceSingleOrgWithResetPwPolicy: enforceSingleOrgWithResetPwPolicy
     adminTokenSecretUri: adminToken != '' ? hashAdminToken!.outputs.adminTokenSecretUri : ''
     databaseUrlSecretUri: postgresql.outputs.databaseUrlSecretUri
     adminAllowedIpAddresses: adminAllowedIpAddresses
