@@ -31,3 +31,6 @@ jobs:
 
       - name: Test validation failure handling
         run: bash tests/validate-bicep.sh
+
+      - name: Test Vaultwarden upgrade configuration
+        run: bash tests/validate-vaultwarden-upgrade.sh

@@ -28,6 +28,9 @@ param signupsAllowed bool
 @description('Vaultwarden container image tag')
 param vaultwardenImageTag string
 
+@description('Require an account-recovery-enabled organization to be the user\'s only organization')
+param enforceSingleOrgWithResetPwPolicy bool
+
 @description('Admin token configuration (URI to Key Vault secret)')
 param adminTokenSecretUri string = ''
 
@@ -133,6 +136,7 @@ module appServiceDeployment 'br/public:avm/res/web/site:0.24.1' = {
         properties: union({
           DOMAIN: domainName != '' ? domainName : 'https://${appServiceName}.azurewebsites.net'
           SIGNUPS_ALLOWED: string(signupsAllowed)
+          ENFORCE_SINGLE_ORG_WITH_RESET_PW_POLICY: string(enforceSingleOrgWithResetPwPolicy)
           DATABASE_URL: '@Microsoft.KeyVault(SecretUri=${databaseUrlSecretUri})'
           IP_HEADER: 'X-Client-IP'
           WEBSITES_ENABLE_APP_SERVICE_STORAGE: 'false'
